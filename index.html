@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>柳宗元〈種樹郭橐駝傳〉精華測驗</title>
+    <style>
+        :root {
+            --primary: #2c3e50; --accent: #3498db; --success: #27ae60; --error: #e74c3c; --bg: #ffffff;
+            --tag-背景: #8e44ad; --tag-文意: #e67e22; --tag-道理: #2980b9; --tag-政治: #c0392b; --tag-手法: #16a085;
+        }
+        body { font-family: -apple-system, "Noto Sans TC", "Microsoft JhengHei", sans-serif; background-color: #f4f7f6; color: #333; margin: 0; padding: 15px; line-height: 1.6; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        header { text-align: center; border-bottom: 2px solid #f0f0f0; margin-bottom: 20px; position: sticky; top: 0; background: white; z-index: 100; padding: 10px 0; }
+        
+        #timer { font-size: 1.2rem; font-weight: bold; color: var(--error); margin-top: 5px; }
+        .info-box { background: #f1f3f5; border-radius: 10px; padding: 15px; margin-bottom: 20px; display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+        .full { grid-column: span 2; }
+        label { font-size: 0.8rem; font-weight: bold; color: #666; }
+        input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 1rem; }
+
+        .q-card { border: 1px solid #eee; border-radius: 12px; padding: 20px; margin-bottom: 15px; }
+        .tag { display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 0.75rem; color: white; font-weight: bold; margin-bottom: 12px; }
+        .tag-背景 { background: var(--tag-背景); } .tag-文意 { background: var(--tag-文意); } .tag-道理 { background: var(--tag-道理); } .tag-政治 { background: var(--tag-政治); } .tag-手法 { background: var(--tag-手法); }
+
+        .options { display: grid; gap: 10px; margin-top: 15px; }
+        .opt-btn { background: #fff; border: 2px solid #f0f0f0; padding: 14px; border-radius: 8px; text-align: left; cursor: pointer; font-size: 1rem; transition: 0.2s; }
+        .opt-btn.selected { border-color: var(--accent); background-color: #ebf5fb; font-weight: bold; color: var(--accent); }
+
+        #submit-btn { width: 100%; background: var(--primary); color: white; padding: 18px; border: none; border-radius: 10px; font-size: 1.2rem; cursor: pointer; font-weight: bold; }
+        
+        #result-area { display: none; }
+        .score-num { font-size: 5rem; color: var(--success); text-align: center; font-weight: bold; margin: 10px 0; }
+        .review-item { padding: 15px; border-radius: 8px; margin-bottom: 12px; border: 1px solid #eee; border-left: 6px solid #eee; }
+        .correct { border-left-color: var(--success); background: #f0fff4; }
+        .wrong { border-left-color: var(--error); background: #fff5f5; }
+        #hidden_iframe { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="quiz-container">
+    <header>
+        <h1 style="font-size: 1.4rem; margin:0;">〈種樹郭橐駝傳〉精華測驗</h1>
+        <div id="timer">作答時間：00:00</div>
+    </header>
+
+    <div class="info-box">
+        <div><label>班級</label><input type="text" id="stu-class" placeholder="如 301"></div>
+        <div><label>座號</label><input type="number" id="stu-no" placeholder="座號"></div>
+        <div class="full"><label>姓名</label><input type="text" id="stu-name" placeholder="請輸入姓名"></div>
+    </div>
+
+    <div id="questions-list"></div>
+    <button id="submit-btn" onclick="processResults()">完成交卷並查看診斷</button>
+</div>
+
+<div class="container" id="result-area">
+    <div style="text-align:center">
+        <h2 style="margin:0;">測驗結束！</h2>
+        <div id="time-spent" style="color:#666; margin-top:10px;"></div>
+        <div class="score-num" id="final-score">0</div>
+        <hr>
+        <h3 style="text-align:left">作答診斷報告：</h3>
+    </div>
+    <div id="review-list"></div>
+    <button onclick="location.reload()" style="width:100%; padding:15px; margin-top:20px; border-radius:10px; cursor:pointer; background:#eee; border:none; font-weight:bold;">重新挑戰（隨機 15 題）</button>
+</div>
+
+<iframe name="hidden_iframe" id="hidden_iframe"></iframe>
+
+<script>
+const questionBank = [
+    { t: "背景", q: "關於本文作者柳宗元的生平經歷，下列敘述何者正確？", a: "曾參與「永貞革新」，失敗後遭貶謫至永州，期間寫下著名的《永州八記》。", b: "曾因直言進諫觸怒當權宦官，被貶至柳州，期間以山水遊記抒發懷才不遇之情。", c: "A" },
+    { t: "背景", q: "柳宗元在唐宋古文運動中佔有重要地位，他的文學主張與風格為何？", a: "主張「文章合為時而著」，重在反映社會底層的貧苦，風格平易近人。", b: "主張「文以明道」，重視文學的社會功能，文章風格雄深雅健。", c: "B" },
+    { t: "背景", q: "關於〈種樹郭橐駝傳〉的文體特色，下列何者最為精準？", a: "是一篇記錄真實市井小民生平，供後世考證農業技術的史傳散文。", b: "是一篇看似平凡人物立傳，實則藉事說理、帶有寓言性質的傳體散文。", c: "B" },
+    { t: "背景", q: "本文創作的時代背景為中唐時期，當時社會面臨的最大問題為何？", a: "國勢衰頹，朝廷徵收重稅且官吏不斷催促耕織，導致人民生活困頓。", b: "藩鎮割據，戰亂導致大量農田荒蕪，百姓紛紛逃避兵役而流離失所。", c: "A" },
+    { t: "背景", q: "柳宗元擅長以寓言反映民間疾苦，除了本文之外，下列何者也是其著名的寓言代表作？", a: "〈三戒〉", b: "〈留侯論〉", c: "A" },
+    { t: "文意", q: "郭橐駝因為「病僂，隆然伏行」而得名，其中的「隆然」意指為何？", a: "腳步沉重緩慢的樣子。", b: "脊背高高突起的樣子。", c: "B" },
+    { t: "文意", q: "郭橐駝面對鄉人給他取的綽號，反應是「因捨其名，亦自謂橐駝云」。這顯示他具備何種性格特質？", a: "豁達坦率，不以為意。", b: "自卑怯懦，逆來順受。", c: "A" },
+    { t: "文意", q: "文中提到郭橐駝種的樹「且碩茂、蚤實以蕃」，句中的「蚤」字該如何解釋？", a: "通「早」，指樹木提早結果。", b: "通「爪」，指果實外形如爪。", c: "A" },
+    { t: "文意", q: "「其培之也，若不過焉則不及」的「培」字，在此處意指什麼動作？", a: "堆土築基。", b: "培育樹苗。", c: "A" },
+    { t: "文意", q: "郭橐駝批評其他種樹的人「爪其膚以驗其生枯，搖其本以觀其疏密」，其中的「本」指的是樹的哪一部位？", a: "樹幹。", b: "樹根。", c: "B" },
+    { t: "道理", q: "郭橐駝認為自己能把樹種好的根本原因是什麼？", a: "掌握了特殊的施肥秘訣，能強行改變樹木體質使其長壽。", b: "能夠順應樹木天生的本性（順木之天），讓它自然生長。", c: "B" },
+    { t: "道理", q: "下列何者是郭橐駝認為種樹時「其本欲舒，其培欲平」的正確作法？", a: "將樹幹拉直修剪，施肥的份量要力求均勻。", b: "讓樹根在土中舒展，覆蓋的泥土要保持平整。", c: "B" },
+    { t: "道理", q: "郭橐駝強調種完樹後要「其蒔也若子，其置也若棄」，這句話的核心觀念為何？", a: "種植時要像對待孩子般細心，種好後要像拋棄它一樣不再過度干預。", b: "種樹就像養育子女，即使長大成人也不能拋棄，必須時時刻刻呵護。", c: "A" },
+    { t: "道理", q: "其他種樹者失敗的原因之一是「根拳而土易」，這代表他們犯了什麼錯誤？", a: "使樹根蜷曲無法舒展，並且更換了原有的泥土。", b: "挖土時用拳頭般大小的石塊壓住樹根，使土壤變硬。", c: "A" },
+    { t: "道理", q: "郭橐駝認為那些對樹木「愛之太恩，憂之太勤」的人，為何「雖曰愛之，其實害之」？", a: "因為頻繁查看與搖動樹根，破壞了樹木生長所需的穩定環境與本性。", b: "因為過度澆水與施肥，導致樹木吸收過多養分而枯萎。", c: "A" },
+    { t: "政治", q: "當被問到「以子之道，移之官理，可乎？」時，郭橐駝的回答態度為何？", a: "自信滿滿，認為種樹的技術可以直接套用於國家法規的制定。", b: "謙虛表示自己只懂種樹不懂治民，但隨後藉所見所聞點出為官的弊病。", c: "B" },
+    { t: "政治", q: "郭橐駝觀察到當地的長官「好煩其令」，這種為政之道與種樹人的哪一種錯誤行為如出一轍？", a: "根拳而土易（強行改變百姓本性）。", b: "愛之太恩，憂之太勤（過度干預百姓生活）。", c: "B" },
+    { t: "政治", q: "官吏不斷擊鼓鳴柝呼喊：「督爾耕，植爾耨，督爾穫……」，反映出當時官員的何種心態？", a: "表面上看似體恤百姓，實際上是為了催促生產以確保朝廷稅收。", b: "真心擔憂百姓缺乏農業知識，故親自下鄉給予技術指導。", c: "A" },
+    { t: "政治", q: "長官過度繁瑣的命令，對百姓造成了什麼最直接的後果？", a: "百姓忙於應付官吏的催促，沒有空暇安心生活與生產，導致「病且怠」。", b: "百姓感受到朝廷的重視，因而更加努力耕作，農產量大幅提升。", c: "A" },
+    { t: "政治", q: "問者最後感嘆：「不亦善夫！吾問養樹，得養人術焉。」這裡的「養人術」指的是什麼？", a: "順應民情，減少政令干擾與壓迫，讓百姓得以休養生息的治道。", b: "嚴格督導，透過詳盡的規範來糾正百姓的惰性，提升生活品質。", c: "A" },
+    { t: "手法", q: "文章結尾寫道「傳其事以為官戒」，點明了本文的主旨。這種寫作手法稱為什麼？", a: "卒章顯志（在文章最後點出主題思想）。", b: "開門見山（在文章開頭直接破題立論）。", c: "A" },
+    { t: "手法", q: "柳宗元在文中將「長人者好煩其令」與「他植者愛之太勤」進行類比對照，主要想凸顯什麼觀點？", a: "治理百姓和種樹一樣，表面上的關心若變成過度干涉，反而會帶來災禍。", b: "治理百姓比種樹困難許多，因此官員必須比種樹人更加勤奮地巡視。", c: "A" },
+    { t: "手法", q: "柳宗元在本文中提出的「順木之天，以致其性」觀念，與先秦哪一家的政治思想最為接近？", a: "儒家主張的「仁政愛民，以德服人」。", b: "道家主張的「順應自然，無為而治」。", c: "B" },
+    { t: "手法", q: "若以現代企業管理的角度來解讀〈種樹郭橐駝傳〉，下列哪種管理方式最符合郭橐駝理念？", a: "授權管理（Empowerment）：提供良好基礎後，給予員工自主發揮的空間，不過度干預。", b: "微觀管理（Micromanagement）：主管密切監控員工的每一個工作步驟與細節，隨時指正。", c: "A" },
+    { t: "手法", q: "如果要為這篇課文下一個符合現代語境的副標題，下列何者最能切中核心精神？", a: "《從種樹達人到政治顧問：郭橐駝的農業技術推廣》", b: "《放手的智慧：不過度干預才是最好的治理之道》", c: "B" }
+];
+
+// 隨機抽選 15 題
+let selected = questionBank.sort(() => 0.5 - Math.random()).slice(0, 15);
+
+// 計時器
+let seconds = 0;
+const timerDisplay = document.getElementById('timer');
+const interval = setInterval(() => {
+    seconds++;
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    timerDisplay.innerText = `作答時間：${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}, 1000);
+
+// 渲染
+let userAnswers = {};
+const listEl = document.getElementById('questions-list');
+selected.forEach((item, i) => {
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    card.innerHTML = `<span class="tag tag-${item.t}">${item.t}題型</span>
+        <div style="font-weight:bold">${i+1}. ${item.q}</div>
+        <div class="options">
+            <button class="opt-btn" onclick="pick(${i}, 'A', this)">(A) ${item.a}</button>
+            <button class="opt-btn" onclick="pick(${i}, 'B', this)">(B) ${item.b}</button>
+        </div>`;
+    listEl.appendChild(card);
+});
+
+function pick(i, val, btn) {
+    userAnswers[i] = val;
+    Array.from(btn.parentElement.children).forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+}
+
+function processResults() {
+    const cls = document.getElementById('stu-class').value;
+    const no = document.getElementById('stu-no').value;
+    const name = document.getElementById('stu-name').value;
+    if(!cls || !no || !name) { alert("請完整填寫班級、座號與姓名！"); return; }
+    if(Object.keys(userAnswers).length < 15) { alert("還有題目未完成喔！"); return; }
+
+    clearInterval(interval);
+    let scoreCount = 0;
+    const reviewList = document.getElementById('review-list');
+    reviewList.innerHTML = "";
+
+    selected.forEach((item, i) => {
+        const isCorrect = userAnswers[i] === item.c;
+        if(isCorrect) scoreCount++;
+        
+        const div = document.createElement('div');
+        div.className = `review-item ${isCorrect ? 'correct' : 'wrong'}`;
+        const correctTxt = item.c === 'A' ? item.a : item.b;
+        const userTxt = userAnswers[i] === 'A' ? item.a : item.b;
+
+        div.innerHTML = `<div style="font-weight:bold">第 ${i+1} 題：${isCorrect ? '正確 (✓)' : '錯誤 (✗)'}</div>
+            <div style="font-size:0.95rem; margin:5px 0;">${item.q}</div>
+            <div style="font-size:0.85rem; color:#666;">
+                您的選擇：${userTxt}<br>
+                正確答案：<span style="color:var(--success); font-weight:bold;">${correctTxt}</span>
+            </div>`;
+        reviewList.appendChild(div);
+    });
+
+    const finalScore = Math.round(scoreCount * (100 / 15));
+
+    // 送出至 Google 表單
+    const formID = "1FAIpQLSeUQ75Lltg03nDxyNyomG7XxeHm_Fkvs2GzMBSLc1CHQYY6fg";
+    const entries = {
+        "entry.463451771": cls,
+        "entry.159866627": no,
+        "entry.432439437": name,
+        "entry.964092931": finalScore
+    };
+    const form = document.createElement('form');
+    form.method = "POST";
+    form.action = `https://docs.google.com/forms/d/e/${formID}/formResponse`;
+    form.target = "hidden_iframe";
+    for(let k in entries) {
+        let input = document.createElement('input'); input.type="hidden"; input.name=k; input.value=entries[k];
+        form.appendChild(input);
+    }
+    document.body.appendChild(form); form.submit();
+
+    setTimeout(() => {
+        document.getElementById('quiz-container').style.display = 'none';
+        document.getElementById('result-area').style.display = 'block';
+        document.getElementById('final-score').innerText = finalScore;
+        document.getElementById('time-spent').innerText = `作答耗時：${document.getElementById('timer').innerText.replace('作答時間：','')}`;
+        window.scrollTo(0,0);
+    }, 800);
+}
+</script>
+</body>
+</html>
